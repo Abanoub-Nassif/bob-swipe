@@ -40,13 +40,14 @@ class SwipeEngineTest {
     }
 
     @Test
-    fun sensorNoiseRightAfterReleaseIsIgnored() {
+    fun pressAfterTheWindowIsANewPressNotADouble() {
         val e = engine()
         e.onDown(0, 1000L)
-        assertNull(e.onUp(1060L))
-        assertNull(e.onDown(0, 1080L)) // 20 ms later: noise, not a press
-        assertNull(e.onUp(1120L))
-        assertEquals(SwipeAction.SWIPE_UP, e.onTimer(1410L))
+        assertNull(e.onUp(1100L))
+        assertEquals(SwipeAction.SWIPE_UP, e.onTimer(1450L)) // 1100 + 350
+        assertNull(e.onDown(0, 1600L)) // a fresh press, long after the release
+        assertNull(e.onUp(1700L))
+        assertEquals(2050L, e.nextDeadline())
     }
 
     @Test
