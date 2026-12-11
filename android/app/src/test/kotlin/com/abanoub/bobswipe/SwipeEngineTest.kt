@@ -78,7 +78,8 @@ class SwipeEngineTest {
         val e = engine()
         e.onDown(0, 0L)
         e.onUp(60L)
-        assertEquals(SwipeAction.TAP_CENTER, e.onUp(140L))
+        e.onDown(0, 140L)
+        assertEquals(SwipeAction.TAP_CENTER, e.onUp(200L))
         assertNull(e.nextDeadline())
     }
 }
