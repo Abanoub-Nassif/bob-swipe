@@ -11,7 +11,7 @@ void main() {
 
   test('every action has an Arabic label', () {
     expect(actionLabel(SwipeAction.swipeUp), 'سحب لأعلى');
-    expect(actionLabel(SwipeAction.tapCenter), 'دوسة في النص');
+    expect(actionLabel(SwipeAction.tapCenter), 'دبل تاتش في النص');
     expect(actionLabel(SwipeAction.back), 'رجوع');
   });
 }
