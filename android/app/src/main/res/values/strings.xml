@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_label">Bob Swipe</string>
+    <string name="accessibility_description">Turns the fingerprint sensor into a button: short press swipes up, double press taps the centre of the screen, long press goes back.</string>
+</resources>
