@@ -27,7 +27,7 @@ class SwipeEngineTest {
         val e = engine()
         e.onDown(0, 1000L)
         assertNull(e.onUp(1100L))
-        assertNull(e.onDown(1250L))
+        assertNull(e.onDown(0, 1250L))
         assertEquals(SwipeAction.TAP_CENTER, e.onUp(1350L))
         assertNull(e.nextDeadline())
     }
@@ -50,7 +50,7 @@ class SwipeEngineTest {
         val e = engine()
         e.onDown(0, 0L)
         e.onUp(100L)
-        assertNull(e.onDown(200L))
+        assertNull(e.onDown(0, 200L))
         assertEquals(SwipeAction.BACK, e.onTimer(750L))
         assertNull(e.onUp(800L))
     }
