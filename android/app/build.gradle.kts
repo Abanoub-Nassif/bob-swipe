@@ -51,6 +51,14 @@ android {
         }
     }
 
+    lint {
+        // Side-loaded app, not distributed on Google Play: targetSdk 29 is deliberate
+        // (an Android 10 phone, and the accessibility service needs no newer behaviour).
+        disable += "ExpiredTargetSdkVersion"
+        abortOnError = true
+        checkReleaseBuilds = true
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
