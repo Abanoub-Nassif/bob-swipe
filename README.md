@@ -10,7 +10,7 @@ three actions by timing instead:
 | Gesture | Action |
 | --- | --- |
 | Short press | Swipe up on the screen (next video, next page) |
-| Double press | Tap in the centre of the screen (a like on TikTok / Instagram) |
+| Double press | Two quick taps in the centre of the screen (a like on TikTok / Instagram, or a link tap) |
 | Long press | System back |
 
 It works in other apps, not only inside this one, because the work is done by an
@@ -37,11 +37,18 @@ long), which is the quickest way to check the timings feel right.
   | Constant | Default | Meaning |
   | --- | --- | --- |
   | `longPressMs` | 550 ms | held longer than this is a long press (fires while still held) |
-  | `doubleTapWindowMs` | 320 ms | time after a release to catch the second press |
-  | `minPressGapMs` | 90 ms | a down closer than this to the last release is repeat noise |
+  | `doubleTapWindowMs` | 350 ms | time after a release to catch the second press |
+  | `minPressGapMs` | 60 ms | a down closer than this to the last release is repeat noise |
 
-- Actions are performed with `dispatchGesture` (an upward swipe stroke, or a tap stroke at the
-  centre of the screen) and `performGlobalAction(GLOBAL_ACTION_BACK)`.
+- Actions are performed with `dispatchGesture` and `performGlobalAction(GLOBAL_ACTION_BACK)`:
+  - **Swipe up** is one stroke from just above the bottom quarter of the screen (0.72 of the height,
+    clear of the system home/back gesture zone at the very bottom) to near the top (0.10), in 130 ms.
+    Long and fast is what turns a whole page; a short slow drag only nudged it.
+  - **Double press** is two taps at the centre of the screen inside one gesture, 55 ms each with a
+    55 ms gap, so the pair lands inside the double-tap window the app on screen waits for. A single
+    tap pauses a video; the pair is what registers a like, and the first tap of the pair opens a link.
+  - Gestures are queued, never dropped: a tap that arrives while the swipe before it is still running
+    waits its turn instead of disappearing.
 - Android 7.0+ (`minSdk 24`), target SDK 29, universal release APK with both `armeabi-v7a` and
   `arm64-v8a`.
 

@@ -12,11 +12,18 @@ enum class SwipeAction { SWIPE_UP, TAP_CENTER, BACK }
  * what [nextDeadline] is for.
  *
  * All timings are plain constructor parameters so they are easy to tune.
+ *
+ * The defaults are the ones the phone is tuned for:
+ * - [longPressMs] 550: held that long is a back.
+ * - [doubleTapWindowMs] 350: the second press has to land inside this, or the
+ *   first press was a swipe. Long enough for a quick real double press.
+ * - [minPressGapMs] 60: a down this close to the previous release is sensor
+ *   noise, not a press. Kept small so a fast double press is never swallowed.
  */
 class SwipeEngine(
     val longPressMs: Long = 550L,
-    val doubleTapWindowMs: Long = 320L,
-    val minPressGapMs: Long = 90L,
+    val doubleTapWindowMs: Long = 350L,
+    val minPressGapMs: Long = 60L,
 ) {
     private enum class State { IDLE, PRESSING, WAITING_SECOND, LONG_DONE }
 

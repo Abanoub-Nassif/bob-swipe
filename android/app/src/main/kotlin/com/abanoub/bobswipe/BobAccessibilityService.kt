@@ -21,12 +21,25 @@ class BobAccessibilityService : AccessibilityService() {
 
     private val engine = SwipeEngine()
     private val handler = Handler(Looper.getMainLooper())
+
+    /**
+     * Gestures are queued instead of dropped. A tap that arrived while the
+     * swipe before it was still running used to be thrown away, and a thrown
+     * away tap is a link that never opens.
+     */
+    private val queue = ArrayDeque<GestureDescription>()
     private var gestureInFlight = false
 
     private val timerRunnable = Runnable {
         val action = engine.onTimer(SystemClock.uptimeMillis())
         if (action != null) perform(action)
         scheduleTimer()
+    }
+
+    /** A gesture that never reports back must not wedge the queue. */
+    private val watchdogRunnable = Runnable {
+        gestureInFlight = false
+        pump()
     }
 
     override fun onServiceConnected() {
@@ -62,50 +75,80 @@ class BobAccessibilityService : AccessibilityService() {
 
     private fun perform(action: SwipeAction) {
         when (action) {
-            SwipeAction.SWIPE_UP -> dispatchSwipeUp()
-            SwipeAction.TAP_CENTER -> dispatchTapCenter()
+            SwipeAction.SWIPE_UP -> enqueue(swipeUpGesture())
+            SwipeAction.TAP_CENTER -> enqueue(doubleTapGesture())
             SwipeAction.BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
         }
         SwipeLog.add(action)
         Log.i(TAG, "action $action")
     }
 
-    private fun dispatchSwipeUp() {
-        if (gestureInFlight) return
+    /**
+     * The finger travels from just above the bottom quarter (clear of the
+     * system back/home gesture zone at the very bottom) up to near the top,
+     * and it does it fast: a long quick fling is what turns the page, where a
+     * short slow drag only nudges it.
+     */
+    private fun swipeUpGesture(): GestureDescription {
         val metrics = resources.displayMetrics
         val x = metrics.widthPixels / 2f
-        val from = metrics.heightPixels * 0.68f
-        val to = metrics.heightPixels * 0.36f
         val path = Path().apply {
-            moveTo(x, from)
-            lineTo(x, to)
+            moveTo(x, metrics.heightPixels * SWIPE_FROM_Y)
+            lineTo(x, metrics.heightPixels * SWIPE_TO_Y)
         }
-        dispatch(path, SWIPE_MS)
+        return GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, SWIPE_MS))
+            .build()
     }
 
-    private fun dispatchTapCenter() {
-        if (gestureInFlight) return
+    /**
+     * Two taps at the centre of the screen, back to back in one gesture, so
+     * the pair lands inside the double-tap window the app on screen waits
+     * for. A single tap pauses a video; the pair is what registers a like.
+     */
+    private fun doubleTapGesture(): GestureDescription {
         val metrics = resources.displayMetrics
-        val path = Path().apply {
-            moveTo(metrics.widthPixels / 2f, metrics.heightPixels / 2f)
-        }
-        dispatch(path, TAP_MS)
+        val x = metrics.widthPixels / 2f
+        val y = metrics.heightPixels * TAP_Y
+        fun tapPath() = Path().apply { moveTo(x, y) }
+        return GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(tapPath(), 0L, TAP_MS))
+            .addStroke(
+                GestureDescription.StrokeDescription(tapPath(), TAP_MS + TAP_GAP_MS, TAP_MS)
+            )
+            .build()
     }
 
-    private fun dispatch(path: Path, durationMs: Long) {
-        val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
-        val gesture = GestureDescription.Builder().addStroke(stroke).build()
+    private fun enqueue(gesture: GestureDescription) {
+        if (queue.size >= MAX_QUEUE) return
+        queue.addLast(gesture)
+        pump()
+    }
+
+    private fun pump() {
+        if (gestureInFlight) return
+        val gesture = queue.removeFirstOrNull() ?: return
         gestureInFlight = true
         val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
-                gestureInFlight = false
+                finish()
             }
 
             override fun onCancelled(gestureDescription: GestureDescription?) {
-                gestureInFlight = false
+                finish()
             }
         }, null)
-        if (!dispatched) gestureInFlight = false
+        if (!dispatched) {
+            gestureInFlight = false
+            return
+        }
+        handler.postDelayed(watchdogRunnable, GESTURE_TIMEOUT_MS)
+    }
+
+    private fun finish() {
+        handler.removeCallbacks(watchdogRunnable)
+        gestureInFlight = false
+        pump()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -114,13 +157,34 @@ class BobAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(timerRunnable)
+        handler.removeCallbacks(watchdogRunnable)
+        queue.clear()
         SwipeLog.markConnected(false)
         super.onDestroy()
     }
 
     companion object {
         private const val TAG = "BobSwipe"
-        private const val SWIPE_MS = 260L
-        private const val TAP_MS = 60L
+
+        /** Where the swipe starts: just above the bottom quarter of the screen. */
+        private const val SWIPE_FROM_Y = 0.72f
+
+        /** Where it ends: near the top. */
+        private const val SWIPE_TO_Y = 0.10f
+
+        /** Fast enough to be a fling, slow enough to stay a swipe and not a flick. */
+        private const val SWIPE_MS = 130L
+
+        /** Centre of the screen: where a like lives, and where a link usually is. */
+        private const val TAP_Y = 0.5f
+
+        /** One tap down-to-up. Too short and some apps drop it as a stray touch. */
+        private const val TAP_MS = 55L
+
+        /** Gap between the two taps of the double tap. */
+        private const val TAP_GAP_MS = 55L
+
+        private const val MAX_QUEUE = 3
+        private const val GESTURE_TIMEOUT_MS = 1500L
     }
 }

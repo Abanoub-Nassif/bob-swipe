@@ -54,20 +54,28 @@ jobs:
         run: cd android && ./gradlew --no-daemon testDebugUnitTest
 
       - name: Build universal APK (armv7 + arm64)
-        run: flutter build apk --release --target-platform android-arm,android-arm64
-
-      - name: Report APK
         run: |
-          APK=build/app/outputs/flutter-apk/app-release.apk
-          ls -l "$APK"
-          sha256sum "$APK" | tee apk-sha256.txt
-          unzip -l "$APK" | grep -E 'lib/.*\.so' || true
-          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | head -20 || true
+          flutter build apk --release --target-platform android-arm,android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk build/Bob-Swipe-universal.apk
+
+      # The phone this is built for is 32-bit only, and a single-ABI APK is
+      # small enough to hand over directly instead of as a download.
+      - name: Build armv7-only APK
+        run: |
+          flutter build apk --release --target-platform android-arm
+          cp build/app/outputs/flutter-apk/app-release.apk build/Bob-Swipe-armv7.apk
+
+      - name: Report APKs
+        run: |
+          ls -l build/Bob-Swipe-universal.apk build/Bob-Swipe-armv7.apk
+          sha256sum build/Bob-Swipe-universal.apk build/Bob-Swipe-armv7.apk | tee apk-sha256.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging build/Bob-Swipe-armv7.apk | head -20 || true
 
       - uses: actions/upload-artifact@v4
         with:
           name: bob-swipe-apk
           path: |
-            build/app/outputs/flutter-apk/app-release.apk
+            build/Bob-Swipe-universal.apk
+            build/Bob-Swipe-armv7.apk
             apk-sha256.txt
           if-no-files-found: error

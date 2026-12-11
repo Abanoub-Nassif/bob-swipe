@@ -23,7 +23,7 @@ String actionLabel(SwipeAction action) {
     case SwipeAction.swipeUp:
       return 'سحب لأعلى';
     case SwipeAction.tapCenter:
-      return 'دوسة في النص';
+      return 'دبل تاتش في النص';
     case SwipeAction.back:
       return 'رجوع';
     case SwipeAction.unknown:

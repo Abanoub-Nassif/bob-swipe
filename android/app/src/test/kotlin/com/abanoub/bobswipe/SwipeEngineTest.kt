@@ -6,19 +6,15 @@ import org.junit.Test
 
 class SwipeEngineTest {
 
-    private fun engine() = SwipeEngine(
-        longPressMs = 550L,
-        doubleTapWindowMs = 320L,
-        minPressGapMs = 90L,
-    )
+    private fun engine() = SwipeEngine()
 
     @Test
     fun shortPressBecomesSwipeUp() {
         val e = engine()
         assertNull(e.onDown(0, 1000L))
         assertNull(e.onUp(1120L))
-        assertEquals(1440L, e.nextDeadline())
-        assertEquals(SwipeAction.SWIPE_UP, e.onTimer(1440L))
+        assertEquals(1470L, e.nextDeadline())
+        assertEquals(SwipeAction.SWIPE_UP, e.onTimer(1470L))
         assertNull(e.nextDeadline())
     }
 
@@ -30,6 +26,27 @@ class SwipeEngineTest {
         assertNull(e.onDown(0, 1250L))
         assertEquals(SwipeAction.TAP_CENTER, e.onUp(1350L))
         assertNull(e.nextDeadline())
+    }
+
+    @Test
+    fun fastDoublePressIsNotSwallowed() {
+        // 70 ms between the release and the next press: a quick double press.
+        val e = engine()
+        e.onDown(0, 1000L)
+        assertNull(e.onUp(1060L))
+        assertNull(e.onDown(0, 1130L))
+        assertEquals(SwipeAction.TAP_CENTER, e.onUp(1190L))
+        assertNull(e.nextDeadline())
+    }
+
+    @Test
+    fun sensorNoiseRightAfterReleaseIsIgnored() {
+        val e = engine()
+        e.onDown(0, 1000L)
+        assertNull(e.onUp(1060L))
+        assertNull(e.onDown(0, 1080L)) // 20 ms later: noise, not a press
+        assertNull(e.onUp(1120L))
+        assertEquals(SwipeAction.SWIPE_UP, e.onTimer(1410L))
     }
 
     @Test
@@ -67,9 +84,9 @@ class SwipeEngineTest {
         val e = engine()
         e.onDown(0, 0L)
         e.onUp(100L)
-        assertEquals(SwipeAction.SWIPE_UP, e.onTimer(420L))
-        assertNull(e.onDown(0, 150L))
-        assertNull(e.onUp(250L))
+        assertEquals(SwipeAction.SWIPE_UP, e.onTimer(450L))
+        assertNull(e.onDown(0, 120L)) // 20 ms after the release: ignored
+        assertNull(e.onUp(200L))
         assertNull(e.nextDeadline())
     }
 

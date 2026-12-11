@@ -565,7 +565,7 @@ class _MappingPanel extends StatelessWidget {
           _MappingRow(
             glyph: _GlyphKind.tap,
             title: 'ضغطتين',
-            detail: 'دوسة في نص الشاشة — لايك',
+            detail: 'دبل تاتش في نص الشاشة — لايك أو فتح لينك',
           ),
           _Divider(),
           _MappingRow(
